@@ -50,11 +50,12 @@ jobs:
       - name: Install frontend dependencies
         working-directory: upstream/frontend
         run: pnpm install --frozen-lockfile
-      - name: Restore WebAssembly workload and build
+      - name: Restore WebAssembly workload
+        working-directory: upstream/loader
+        run: dotnet workload restore
+      - name: Build production browser runtime
         working-directory: upstream
-        run: |
-          dotnet workload restore loader
-          make publish AOT=true OPT=false
+        run: make publish AOT=false OPT=false
       - name: Upload Chrome runtime site
         uses: actions/upload-artifact@v4
         with:
