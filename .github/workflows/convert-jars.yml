@@ -1,0 +1,67 @@
+name: Convert JARs for IKVM WASM
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "input-jars/**"
+      - ".github/workflows/convert-jars.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cb-cmple-jar-conversion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  convert:
+    name: Convert Java JARs to IKVM assemblies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout CB-CMPLE
+        uses: actions/checkout@v4
+        with:
+          path: cb-cmple
+      - name: Checkout upstream IKVM compiler
+        uses: actions/checkout@v4
+        with:
+          repository: r58Playz/ikvmcraft
+          ref: master
+          path: upstream
+          persist-credentials: false
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Install compiler bundles
+        working-directory: upstream
+        run: make statics
+      - name: Convert input JAR files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p cb-cmple/converted-jars
+          shopt -s nullglob
+          jars=(cb-cmple/input-jars/*.jar)
+          if (( ${#jars[@]} == 0 )); then
+            echo "::error::No .jar files found in input-jars/. Add a JAR and run this workflow again."
+            exit 1
+          fi
+          for jar in "${jars[@]}"; do
+            name="$(basename "${jar%.jar}")"
+            echo "::group::Converting $jar"
+            (cd upstream && bash ./ikvmc.sh "../cb-cmple/converted-jars/${name}.dll" "../${jar}")
+            test -s "cb-cmple/converted-jars/${name}.dll"
+            echo "::endgroup::"
+          done
+          cp upstream/LICENSE cb-cmple/converted-jars/UPSTREAM-IKVMCRAFT-LICENSE.txt
+      - name: Upload converted IKVM assemblies
+        uses: actions/upload-artifact@v4
+        with:
+          name: cb-cmple-converted-jars
+          path: cb-cmple/converted-jars/
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
