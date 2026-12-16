@@ -47,5 +47,36 @@ if old_defaults not in source:
     raise SystemExit("Default Minecraft/Fabric version settings were not found")
 source = source.replace(old_defaults, new_defaults, 1)
 
+minecraft_path = Path("upstream/frontend/src/minecraft.ts")
+minecraft_source = minecraft_path.read_text()
+client_download_marker = """	clientProgress.complete(0, clientSize);
+
+	const clientMappingsDownload = await resolveMojangClientMappingsDownload(resolvedVersion, mojangVersionManifestUrl);"""
+client_download_patch = """	clientProgress.complete(0, clientSize);
+
+	// Install the repository custom 1.16.5 client JAR in browser storage.
+	if (resolvedVersion === "1.16.5") {
+		const customJarUrl = new URL("plt-custom-Plutana-1.16.5.jar", import.meta.env.BASE_URL).toString();
+		const customJarResponse = await fetch(customJarUrl, { cache: "no-cache" });
+		if (!customJarResponse.ok) {
+			throw new Error("Custom Minecraft 1.16.5 client JAR download failed: HTTP " + customJarResponse.status);
+		}
+		const customJar = await customJarResponse.arrayBuffer();
+		const digest = await crypto.subtle.digest("SHA-1", customJar);
+		const customSha1 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+		await writeFileToOpfs(root, clientJarPath, customJar);
+		const mutableManifest = versionManifest as PrismMinecraftVersion & { downloads?: { client?: DownloadInfo } };
+		mutableManifest.downloads ??= {};
+		mutableManifest.downloads.client = { url: customJarUrl, sha1: customSha1, size: customJar.byteLength };
+		await writeFileToOpfs(root, versionJsonPath, JSON.stringify(mutableManifest));
+		clientProgress.complete(0, customJar.byteLength);
+	}
+
+	const clientMappingsDownload = await resolveMojangClientMappingsDownload(resolvedVersion, mojangVersionManifestUrl);"""
+if client_download_marker not in minecraft_source:
+    raise SystemExit("Could not find Minecraft client download insertion point")
+minecraft_source = minecraft_source.replace(client_download_marker, client_download_patch, 1)
+minecraft_path.write_text(minecraft_source)
+
 path.write_text(source)
-print("Patched launcher: mandatory browser username prompt, offline profile, and Minecraft 1.16.5 defaults.")
+print("Patched launcher and installed repository Minecraft 1.16.5 client JAR.")
