@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: cb-cmple-build-${{ github.ref }}
@@ -53,6 +55,17 @@ jobs:
       - name: Restore WebAssembly workload
         working-directory: upstream/loader
         run: dotnet workload restore
+      - name: Configure GitHub Pages project path
+        working-directory: upstream/frontend
+        run: |
+          # GitHub Pages serves this project below /CB-CMPLE/, not at the domain root.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('vite.config.ts')
+          source = path.read_text()
+          source = source.replace('export default defineConfig({', 'export default defineConfig({\n\tbase: "/CB-CMPLE/",', 1)
+          path.write_text(source)
+          PY
       - name: Build production browser runtime
         working-directory: upstream
         run: make publish AOT=false OPT=false
@@ -85,3 +98,17 @@ jobs:
           if-no-files-found: error
           compression-level: 6
           retention-days: 14
+      - name: Configure GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: upstream/frontend/dist/
+      - name: Deploy to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: deployment
+        uses: actions/deploy-pages@v4
