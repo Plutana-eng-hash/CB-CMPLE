@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "input-jars/*.jar"
+      - ".github/workflows/convert-jars.yml"
   workflow_dispatch:
 
 permissions:
