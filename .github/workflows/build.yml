@@ -56,6 +56,27 @@ jobs:
       - name: Build production browser runtime
         working-directory: upstream
         run: make publish AOT=false OPT=false
+      - name: Enforce Chrome cross-origin isolation headers
+        working-directory: upstream/frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          # SharedArrayBuffer is exposed only to cross-origin-isolated documents.
+          # OPFS additionally requires a secure context (HTTPS or localhost).
+          cat > dist/_headers <<'EOF'
+          /*
+            Cross-Origin-Opener-Policy: same-origin
+            Cross-Origin-Embedder-Policy: require-corp
+          EOF
+          # The upstream analytics script is cross-origin and may not send CORP/CORS
+          # headers. Remove it so COEP=require-corp does not block app startup.
+          sed -i '/a\.r58playz\.dev\/colonthree\.js/d' dist/index.html
+          echo "Generated deployment headers:"
+          cat dist/_headers
+          echo "Checking required fallback and entry bundle exist:"
+          grep -q 'src/main.tsx\|assets/.*\.js' dist/index.html
+          test -s dist/_headers
       - name: Upload Chrome runtime site
         uses: actions/upload-artifact@v4
         with:
