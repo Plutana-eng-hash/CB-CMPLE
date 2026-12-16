@@ -3,32 +3,41 @@ from pathlib import Path
 path = Path("upstream/frontend/src/main.tsx")
 source = path.read_text()
 
-replacements = [
-    (
-        'let readyToPlay = use(this.authState).map(\n\t\t(x) => import.meta.env.DEV || x.type === "done"\n\t);',
-        'let readyToPlay = use(this.authState).map(() => true);'
-    ),
-    (
-        '\tthis.cx.mount = async () => {\n\t\tlet token: Token | undefined;',
-        '\tlet offlinePlayerName = "";\n\tthis.cx.mount = async () => {\n\t\twhile (!offlinePlayerName.trim()) {\n\t\t\tofflinePlayerName = window.prompt("Enter your Minecraft username to continue:")?.trim() ?? "";\n\t\t}\n\t\tthis.authState = { type: "ready" };\n\t};\n\n\t/* Microsoft sign-in is intentionally bypassed for this offline-profile build.\n\tthis.cx.mount = async () => {\n\t\tlet token: Token | undefined;'
-    ),
-    (
-        '\t\tthrow new Error("no auth");',
-        '\t\treturn {\n\t\t\tplayerName: offlinePlayerName,\n\t\t\tuuid: "",\n\t\t\taccessToken: "0",\n\t\t\tuserType: "legacy",\n\t\t};'
-    ),
-    (
-        '\t\t}\n\t};\n\tlet auth = async () => {',
-        '\t\t}\n\t};\n\t*/\n\tlet auth = async () => {'
-    ),
-    (
-        'You will need to own Minecraft on a Microsoft account and sign in to use\n\t\t\t\tthis port. It will download Minecraft automatically into the browser',
-        'This build uses an offline player profile. Enter a username in the browser\n\t\t\t\tpopup to continue. It will download Minecraft automatically into the browser'
-    ),
-]
-for old, new in replacements:
-    if old not in source:
-        raise SystemExit("Expected upstream source fragment not found; refusing partial patch: " + old[:100])
-    source = source.replace(old, new, 1)
+old_ready = '''let readyToPlay = use(this.authState).map(
+		(x) => import.meta.env.DEV || x.type === "done"
+	);'''
+if old_ready not in source:
+    raise SystemExit("Launcher play-state code was not found")
+source = source.replace(old_ready, 'let readyToPlay = use(this.authState).map(() => true);', 1)
+
+launcher = source.index("function Launcher(")
+mount_start = source.index("\tthis.cx.mount = async () => {", launcher)
+auth_start = source.index("\n\tlet auth = async () => {", mount_start)
+source = source[:mount_start] + '''\tlet offlinePlayerName = "";
+\tthis.cx.mount = async () => {
+\t\twhile (!offlinePlayerName.trim()) {
+\t\t\tofflinePlayerName = window.prompt("Enter your Minecraft username to continue:")?.trim() ?? "";
+\t\t}
+\t\tthis.authState = { type: "ready" };
+\t};
+''' + source[auth_start:]
+
+old_auth_error = '\t\tthrow new Error("no auth");'
+new_offline_profile = '''\t\treturn {
+\t\t\tplayerName: offlinePlayerName,
+\t\t\tuuid: "",
+\t\t\taccessToken: "0",
+\t\t\tuserType: "legacy",
+\t\t};'''
+if old_auth_error not in source:
+    raise SystemExit("Offline auth fallback insertion point was not found")
+source = source.replace(old_auth_error, new_offline_profile, 1)
+
+old_copy = 'You will need to own Minecraft on a Microsoft account and sign in to use\n\t\t\t\tthis port. It will download Minecraft automatically into the browser'
+new_copy = 'This build uses an offline player profile. Enter a username in the browser\n\t\t\t\tpopup to continue. It will download Minecraft automatically into the browser'
+if old_copy not in source:
+    raise SystemExit("Launcher authentication description was not found")
+source = source.replace(old_copy, new_copy, 1)
 
 path.write_text(source)
-print("Patched offline username prompt and bypassed Microsoft authentication.")
+print("Patched launcher: mandatory browser username prompt and offline profile.")
