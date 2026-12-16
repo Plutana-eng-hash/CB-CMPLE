@@ -28,6 +28,15 @@ The runtime build follows the upstream project's documented Linux build: pnpm, N
 
 For best results, include a JAR's required dependencies and test it against the target Minecraft/Fabric version. Never upload copyrighted game JARs unless you have the right to distribute them.
 
+## Chrome deployment requirements (important)
+
+The generated `cb-cmple-web` artifact contains a root `_headers` file. Deploy the **contents** of the artifact (the files inside the ZIP, not the ZIP itself) to a static host that applies Netlify/Cloudflare Pages-style `_headers` rules. The responses for the site must include:
+
+- `Cross-Origin-Opener-Policy: same-origin`
+- `Cross-Origin-Embedder-Policy: require-corp`
+
+Serve the site over HTTPS. These headers make `crossOriginIsolated` true, which is required for `SharedArrayBuffer`; HTTPS is required for OPFS outside localhost. GitHub's repository file viewer and ordinary GitHub Pages hosting do not apply a `_headers` file, so they are not a valid deployment target for this threaded runtime unless equivalent response headers are configured at the hosting layer. If the browser still shows the initial unsupported-browser message, inspect the deployed page's response headers and confirm `window.crossOriginIsolated === true`, `typeof SharedArrayBuffer !== "undefined"`, and `!!navigator.storage?.getDirectory` in Chrome DevTools.
+
 ## Upstream and license
 
 The runtime is based on [r58Playz/ikvmcraft](https://github.com/r58Playz/ikvmcraft), licensed under **GNU Affero General Public License v3.0 (AGPL-3.0)**. See [LICENSE](https://github.com/r58Playz/ikvmcraft/blob/master/LICENSE) in the upstream project. This repository's workflows fetch the upstream source during CI; they do not remove its license or attribution.
