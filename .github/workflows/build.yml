@@ -67,6 +67,9 @@ jobs:
         working-directory: upstream/loader
         run: dotnet workload restore
 
+      - name: Patch upstream launcher for offline username
+        run: python3 cb-cmple/scripts/patch-upstream.py
+
       - name: Configure GitHub Pages base path
         working-directory: upstream/frontend
         run: |
@@ -78,7 +81,7 @@ jobs:
           if marker not in source:
               raise SystemExit("Could not find Vite config insertion point")
           if 'base: "/CB-CMPLE/"' not in source:
-              source = source.replace(marker, marker + '\\n\\tbase: "/CB-CMPLE/",', 1)
+              source = source.replace(marker, marker + "\n\tbase: \"/CB-CMPLE/\",", 1)
           path.write_text(source)
           PY
 
