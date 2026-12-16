@@ -70,6 +70,13 @@ jobs:
       - name: Patch upstream launcher for offline username
         run: python3 cb-cmple/scripts/patch-upstream.py
 
+      - name: Include repository Minecraft 1.16.5 client JAR
+        run: |
+          test -s cb-cmple/input-jars/plt-custom-Plutana-1.16.5.jar
+          mkdir -p upstream/frontend/public
+          cp cb-cmple/input-jars/plt-custom-Plutana-1.16.5.jar upstream/frontend/public/plt-custom-Plutana-1.16.5.jar
+          test -s upstream/frontend/public/plt-custom-Plutana-1.16.5.jar
+
       - name: Configure GitHub Pages base path
         working-directory: upstream/frontend
         run: |
