@@ -39,5 +39,11 @@ if old_copy not in source:
     raise SystemExit("Launcher authentication description was not found")
 source = source.replace(old_copy, new_copy, 1)
 
+old_defaults = 'this.version = "26.2";\\n\\tthis.fabric = "0.19.5";'
+new_defaults = 'this.version = "1.16.5";\\n\\tthis.fabric = "0.16.10";'
+if old_defaults not in source:
+    raise SystemExit("Default Minecraft/Fabric version settings were not found")
+source = source.replace(old_defaults, new_defaults, 1)
+
 path.write_text(source)
-print("Patched launcher: mandatory browser username prompt and offline profile.")
+print("Patched launcher: mandatory browser username prompt, offline profile, and Minecraft 1.16.5 defaults.")
