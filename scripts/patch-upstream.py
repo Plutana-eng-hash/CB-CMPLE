@@ -96,7 +96,7 @@ launcher_end = source.index("\n\t);", launcher_logo) + len("\n\t);")
 source = source[:launcher_return] + "\treturn <div />;" + source[launcher_end:]
 
 # Keep the game canvas and debug log, but hide the upstream toolbar.
-source = source.replace("Runner.style = css`\\n\\t:scope {", "Runner.style = css`\\n\\t.header { display: none; }\\n\\t:scope {", 1)
+source = source.replace("Runner.style = css`\n\t:scope {", "Runner.style = css`\n\t.header { display: none; }\n\t:scope {", 1)
 
 path.write_text(source)
 print("Patched auto-start offline launcher, persistent username, minimal runtime screen, and custom client JAR.")
