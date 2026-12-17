@@ -197,4 +197,14 @@ log_view = log_view.replace('''	.log-content {
 log_view_path.write_text(log_view)
 
 path.write_text(source)
+
+# The minimal auto-start page intentionally removes the upstream sign-in UI,
+# leaving its imports and auth-only helpers unused. Upstream enables
+# noUnusedLocals, so disable that check for this generated, pared-down frontend.
+tsconfig_path = Path("upstream/frontend/tsconfig.json")
+tsconfig = tsconfig_path.read_text()
+if '"noUnusedLocals": true' not in tsconfig:
+    raise SystemExit("Expected noUnusedLocals compiler setting was not found")
+tsconfig_path.write_text(tsconfig.replace('"noUnusedLocals": true', '"noUnusedLocals": false', 1))
+
 print("Patched auto-start launcher, persistent username, and full copyable browser/runtime diagnostics.")
