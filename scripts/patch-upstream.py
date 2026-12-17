@@ -17,16 +17,19 @@ source = source.replace(old_ready, 'let readyToPlay = use(this.authState).map(()
 launcher = source.index("function Launcher(")
 mount_start = source.index("\tthis.cx.mount = async () => {", launcher)
 auth_start = source.index("\n\tlet auth = async () => {", mount_start)
-source = source[:mount_start] + '''\tlet offlinePlayerName = "";
-\tthis.cx.mount = async () => {
-\t\tofflinePlayerName = window.prompt("Enter your Minecraft username to continue:")?.trim() ?? "";
-\t\tif (!offlinePlayerName) {
-\t\t\t// Cancel closes the prompt and leaves the launcher idle.
-\t\t\tthis.authState = { type: "ready" };
-\t\t\treturn;
-\t\t}
-\t\tthis.authState = { type: "ready" };
-\t};
+source = source[:mount_start] + '''	this.cx.mount = async () => {
+		let savedName = "";
+		try { savedName = window.localStorage.getItem("cb-cmple-username") ?? ""; } catch {}
+		const offlinePlayerName = (savedName || window.prompt("Enter your Minecraft username:") || "").trim();
+		if (!offlinePlayerName) return;
+		try { window.localStorage.setItem("cb-cmple-username", offlinePlayerName); } catch {}
+		this.play({
+			playerName: offlinePlayerName,
+			uuid: "",
+			accessToken: "0",
+			userType: "legacy",
+		});
+	};
 ''' + source[auth_start:]
 
 old_auth_error = '\t\tthrow new Error("no auth");'
@@ -85,5 +88,14 @@ if client_download_marker not in minecraft_source:
 minecraft_source = minecraft_source.replace(client_download_marker, client_download_patch, 1)
 minecraft_path.write_text(minecraft_source)
 
+# Replace the informational launcher page with a blank auto-start surface.
+launcher_return = source.index("\treturn (", launcher)
+launcher_logo = source.index("\t\t\t<Logo />", launcher_return)
+launcher_end = source.index("\n\t);", launcher_logo) + len("\n\t);")
+source = source[:launcher_return] + "\treturn <div />;" + source[launcher_end:]
+
+# Keep the game canvas and debug log, but hide the upstream toolbar.
+source = source.replace("Runner.style = css`\\n\\t:scope {", "Runner.style = css`\\n\\t.header { display: none; }\\n\\t:scope {", 1)
+
 path.write_text(source)
-print("Patched launcher and installed repository Minecraft 1.16.5 client JAR.")
+print("Patched auto-start offline launcher, persistent username, minimal runtime screen, and custom client JAR.")
