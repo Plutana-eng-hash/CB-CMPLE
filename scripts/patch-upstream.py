@@ -96,7 +96,7 @@ launcher_end = source.index("\n\t);", launcher_logo) + len("\n\t);")
 source = source[:launcher_return] + "\treturn <div />;" + source[launcher_end:]
 
 # Keep the game canvas and debug log, but hide the upstream toolbar.
-source = source.replace("Runner.style = css`\n\t:scope {", "Runner.style = css`\n\t.header { display: none; }\n\t:scope { position: relative; width: 100%; height: 100dvh; min-height: 0; overflow: hidden; --debug-panel-width: clamp(112px, 28vw, 320px); }\n\t.canvas { align-self: flex-start; width: calc(100% - var(--debug-panel-width)); max-width: calc(100% - var(--debug-panel-width)); height: 100%; aspect-ratio: auto; flex: 1 1 auto; min-width: 0; min-height: 0; contain: size; }\n\t.canvas .waiting { font-size: clamp(1rem, 2vw, 1.5rem); line-height: 1.2; padding: 1rem; text-align: center; background: transparent; }\n\t@media (max-width: 600px) { :scope { --debug-panel-width: clamp(112px, 35vw, 168px); } .canvas { width: calc(100% - var(--debug-panel-width)); max-width: calc(100% - var(--debug-panel-width)); } }\n\t@media (max-height: 420px) { .canvas .waiting { font-size: clamp(0.85rem, 3vh, 1.25rem); } }", 1)
+source = source.replace("Runner.style = css`\n\t:scope {", "Runner.style = css`\n\t.header { display: none; }\n\t:scope { position: relative; width: 100%; height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }\n\t.canvas { order: 0; align-self: stretch; width: 100%; max-width: 100%; height: auto; min-width: 0; min-height: 0; flex: 1 1 72%; aspect-ratio: auto; contain: size; }\n\t.canvas .waiting { font-size: clamp(1rem, 2vw, 1.5rem); line-height: 1.2; padding: 1rem; text-align: center; background: transparent; }\n\t@media (max-height: 500px) { .canvas { flex-basis: 68%; } }", 1)
 
 # Preserve every console line and capture browser/runtime exceptions for copyable diagnostics.
 log_path = Path("upstream/frontend/src/dotnet/log.ts")
@@ -174,56 +174,11 @@ log_view = log_view.replace('''	:scope {
 		min-height: 0;
 		flex: 1;''', 1)
 log_view = log_view.replace('''	.log-content {
-''', '''	.debug-panel {
-		position: fixed !important;
-		top: 0 !important;
-		right: 0 !important;
-		bottom: 0 !important;
-		left: auto !important;
-		z-index: 2147483000 !important;
-		width: var(--debug-panel-width, clamp(120px, 28vw, 320px)) !important;
-		height: 100vh !important;
-		height: 100dvh !important;
-		max-height: 100dvh !important;
-		min-height: 0 !important;
-		display: flex !important;
-		flex-direction: column !important;
-		overflow: hidden !important;
-		background: var(--bg-sub);
-		border-left: 0.1rem solid var(--surface4);
-		box-sizing: border-box !important;
-	}
-	.debug-toolbar {
-		position: sticky !important;
-		top: 0 !important;
-		z-index: 2147483001 !important;
-		flex: 0 0 auto !important;
-		width: 100%;
-		box-sizing: border-box;
-		display: flex !important;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.5rem 0.65rem;
-		background: var(--bg);
-		font-family: var(--font-mono);
-		font-size: clamp(0.7rem, 1.1vw, 0.875rem);
-	}
+''', '''	.debug-panel { position: relative !important; inset: auto !important; z-index: 20 !important; width: 100% !important; height: clamp(9rem, 28dvh, 16rem) !important; max-height: 32dvh !important; min-height: 7rem !important; flex: 0 0 clamp(9rem, 28dvh, 16rem) !important; margin: 0 !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; background: var(--bg-sub); border-top: 0.1rem solid var(--surface4); box-sizing: border-box !important; }
+	.debug-toolbar { position: relative !important; top: auto !important; z-index: 21 !important; flex: 0 0 auto !important; width: 100%; min-height: 2.6rem; box-sizing: border-box; display: flex !important; align-items: center; gap: 0.5rem; padding: 0.4rem 0.65rem; background: var(--bg) !important; border-bottom: 1px solid var(--surface4); font-family: var(--font-mono); font-size: 0.85rem; }
 	.debug-toolbar button { margin-inline-start: auto !important; flex: 0 0 auto !important; }
 	.debug-spacer { flex: 1 1 auto; }
-	.component-log {
-		position: relative !important;
-		flex: 1 1 0 !important;
-		min-height: 0 !important;
-		max-height: none !important;
-		height: auto !important;
-		overflow-x: auto !important;
-		overflow-y: auto !important;
-		overscroll-behavior: contain;
-		contain: none !important;
-		display: block !important;
-		padding: 0.5rem;
-		-webkit-overflow-scrolling: touch;
-	}
+	.component-log { position: relative !important; flex: 1 1 0 !important; min-height: 0 !important; max-height: none !important; height: auto !important; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain; contain: none !important; display: block !important; padding: 0.5rem; -webkit-overflow-scrolling: touch; }
 	.component-log .log-content {
 		margin: 0 !important;
 		flex: none !important;
@@ -233,7 +188,7 @@ log_view = log_view.replace('''	.log-content {
 		word-break: break-word;
 	}
 	@media (max-width: 600px) {
-		.debug-panel { width: var(--debug-panel-width) !important; }
+		.debug-toolbar { gap: 0.25rem; padding: 0.35rem 0.5rem; font-size: 0.7rem; }
 		.debug-toolbar { gap: 0.25rem; padding: 0.4rem; font-size: 0.7rem; }
 		.debug-toolbar button { min-width: 0; padding: 0.35rem 0.45rem; font-size: 0.7rem; }
 		.component-log { padding: 0.35rem; font-size: clamp(0.58rem, 1.8vw, 0.72rem); line-height: 1.3; }
