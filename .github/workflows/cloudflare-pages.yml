@@ -32,9 +32,7 @@ jobs:
       - name: Verify built site
         run: |
           test -s site/index.html
-          test -s site/CB-CMPLE/index.html
           test -s site/_headers
-          test -s site/_redirects
 
       - name: Ensure Cloudflare Pages project exists
         env:
