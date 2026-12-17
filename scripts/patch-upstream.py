@@ -224,6 +224,11 @@ replacements = [
     ('["org.lwjgl.util.Debug", "true"]', '["org.lwjgl.util.Debug", "false"]'),
     ('["org.lwjgl.util.DebugLoader", "true"]', '["org.lwjgl.util.DebugLoader", "false"]'),
     ('withEnvironmentVariable("MONO_LOG_LEVEL", "debug")', 'withEnvironmentVariable("MONO_LOG_LEVEL", "warning")'),
+    # The in-place relink drain escapes DynamicClassLoaderFactory.Resolve as a
+    # fatal TypeResolve exception during Fabric/Mixin startup. Use the safer
+    # delegate-based lazy-body path and avoid signature-triggered relinking.
+    ('withEnvironmentVariable("IKVM_LAZY_INPLACE", "1")', 'withEnvironmentVariable("IKVM_LAZY_INPLACE", "0")'),
+    ('withEnvironmentVariable("IKVM_LAZY_SIG", "1")', 'withEnvironmentVariable("IKVM_LAZY_SIG", "0")'),
 ]
 for old, new in replacements:
     if old not in dotnet_source:
