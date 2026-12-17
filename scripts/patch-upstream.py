@@ -3,6 +3,10 @@ from pathlib import Path
 path = Path("upstream/frontend/src/main.tsx")
 source = path.read_text()
 
+# The offline launcher no longer uses the upstream refresh-token flow.
+# Remove its now-unused import because the upstream frontend runs tsc with noUnusedLocals.
+source = source.replace("\\trefreshToken,\\n", "", 1)
+
 old_ready = '''let readyToPlay = use(this.authState).map(
 		(x) => import.meta.env.DEV || x.type === "done"
 	);'''
