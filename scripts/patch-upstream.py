@@ -175,40 +175,54 @@ log_view = log_view.replace('''	:scope {
 		flex: 1;''', 1)
 log_view = log_view.replace('''	.log-content {
 ''', '''	.debug-panel {
-		position: absolute;
-		inset: 0 0 0 auto;
-		z-index: 99999;
-		width: var(--debug-panel-width, clamp(120px, 28vw, 320px));
-		height: 100%;
-		max-height: 100%;
-		min-height: 0;
-		display: flex;
-		flex-direction: column;
+		position: fixed !important;
+		top: 0 !important;
+		right: 0 !important;
+		bottom: 0 !important;
+		left: auto !important;
+		z-index: 2147483000 !important;
+		width: var(--debug-panel-width, clamp(120px, 28vw, 320px)) !important;
+		height: 100vh !important;
+		height: 100dvh !important;
+		max-height: 100dvh !important;
+		min-height: 0 !important;
+		display: flex !important;
+		flex-direction: column !important;
+		overflow: hidden !important;
 		background: var(--bg-sub);
 		border-left: 0.1rem solid var(--surface4);
-		box-sizing: border-box;
+		box-sizing: border-box !important;
 	}
 	.debug-toolbar {
-		position: relative;
-		z-index: 1;
-		flex: 0 0 auto;
-		display: flex;
+		position: sticky !important;
+		top: 0 !important;
+		z-index: 2147483001 !important;
+		flex: 0 0 auto !important;
+		width: 100%;
+		box-sizing: border-box;
+		display: flex !important;
 		align-items: center;
-		gap: 0.75rem;
-		padding: 0.5rem 0.75rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.65rem;
 		background: var(--bg);
 		font-family: var(--font-mono);
 		font-size: clamp(0.7rem, 1.1vw, 0.875rem);
 	}
-	.debug-toolbar button { margin-inline-start: auto; }
-	.debug-spacer { flex: 1; }
+	.debug-toolbar button { margin-inline-start: auto !important; flex: 0 0 auto !important; }
+	.debug-spacer { flex: 1 1 auto; }
 	.component-log {
-		flex: 1 1 auto !important;
+		position: relative !important;
+		flex: 1 1 0 !important;
 		min-height: 0 !important;
-		overflow: auto !important;
+		max-height: none !important;
+		height: auto !important;
+		overflow-x: auto !important;
+		overflow-y: auto !important;
+		overscroll-behavior: contain;
 		contain: none !important;
 		display: block !important;
 		padding: 0.5rem;
+		-webkit-overflow-scrolling: touch;
 	}
 	.component-log .log-content {
 		margin: 0 !important;
