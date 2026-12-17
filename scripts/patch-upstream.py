@@ -17,10 +17,11 @@ source = source.replace(old_ready, 'let readyToPlay = use(this.authState).map(()
 launcher = source.index("function Launcher(")
 mount_start = source.index("\tthis.cx.mount = async () => {", launcher)
 auth_start = source.index("\n\tlet auth = async () => {", mount_start)
-source = source[:mount_start] + '''	this.cx.mount = async () => {
+source = source[:mount_start] + '''	let offlinePlayerName = "";
+	this.cx.mount = async () => {
 		let savedName = "";
 		try { savedName = window.localStorage.getItem("cb-cmple-username") ?? ""; } catch {}
-		const offlinePlayerName = (savedName || window.prompt("Enter your Minecraft username:") || "").trim();
+		offlinePlayerName = (savedName || window.prompt("Enter your Minecraft username:") || "").trim();
 		if (!offlinePlayerName) return;
 		try { window.localStorage.setItem("cb-cmple-username", offlinePlayerName); } catch {}
 		this.play({
