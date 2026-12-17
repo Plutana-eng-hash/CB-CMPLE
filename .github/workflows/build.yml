@@ -54,6 +54,25 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
+      - name: Cache IKVM and Emscripten toolchain
+        uses: actions/cache@v4
+        with:
+          path: upstream/statics
+          key: cb-cmple-toolchain-${runner.os}-${hashFiles('upstream/Makefile')}
+          restore-keys: |
+            cb-cmple-toolchain-${runner.os}-
+
+      - name: Cache .NET packages and build intermediates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.nuget/packages
+            upstream/loader/obj
+            upstream/loader/bin/Release/net11.0
+          key: cb-cmple-dotnet-${runner.os}-${hashFiles('upstream/loader/**/*.cs', 'upstream/loader/**/*.csproj', 'upstream/loader/Directory.Build.*')}
+          restore-keys: |
+            cb-cmple-dotnet-${runner.os}-
+
       - name: Install Mono
         run: |
           sudo apt-get update
@@ -109,6 +128,26 @@ jobs:
               if updated != source:
                   path.write_text(updated)
                   print(f"Updated Maven Central endpoint in {path}")
+          PY
+
+      - name: Reuse downloaded upstream toolchain files
+        working-directory: upstream
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("Makefile")
+          source = path.read_text()
+          source = source.replace("mkdir statics\\n", "mkdir -p statics\\n", 1)
+          source, count = re.subn(
+              r"(?m)^(\\t)curl -fL (.+?) -o (statics/[^\\s]+)$",
+              lambda match: f"{match.group(1)}test -s {match.group(3)} || curl -fL {match.group(2)} -o {match.group(3)}",
+              source,
+          )
+          if count < 10:
+              raise SystemExit(f"Expected upstream static downloads; patched only {count}")
+          path.write_text(source)
+          print(f"Enabled reuse of {count} cached toolchain downloads")
           PY
 
       - name: Build production browser runtime
