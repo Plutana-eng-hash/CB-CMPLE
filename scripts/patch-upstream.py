@@ -96,7 +96,7 @@ launcher_end = source.index("\n\t);", launcher_logo) + len("\n\t);")
 source = source[:launcher_return] + "\treturn <div />;" + source[launcher_end:]
 
 # Keep the game canvas and debug log, but hide the upstream toolbar.
-source = source.replace("Runner.style = css`\n\t:scope {", "Runner.style = css`\n\t.header { display: none; }\n\t:scope { position: relative; }\n\t.canvas { align-self: flex-start; width: calc(100% - var(--debug-panel-width)); height: 100%; aspect-ratio: auto; flex: 1 1 auto; min-height: 0; }\n\t.canvas .waiting { font-size: clamp(1rem, 2vw, 1.5rem); background: transparent; }", 1)
+source = source.replace("Runner.style = css`\n\t:scope {", "Runner.style = css`\n\t.header { display: none; }\n\t:scope { position: relative; --debug-panel-width: clamp(120px, 28vw, 320px); }\n\t.canvas { align-self: flex-start; width: calc(100% - var(--debug-panel-width)); height: 100%; aspect-ratio: auto; flex: 1 1 auto; min-height: 0; }\n\t.canvas .waiting { font-size: clamp(1rem, 2vw, 1.5rem); background: transparent; }", 1)
 
 # Preserve every console line and capture browser/runtime exceptions for copyable diagnostics.
 log_path = Path("upstream/frontend/src/dotnet/log.ts")
