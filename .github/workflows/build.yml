@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: r58Playz/ikvmcraft
-          ref: master
+          ref: 3f6a7d188c01b58066bc4834a148c730870030ab
           path: upstream
           persist-credentials: false
 
@@ -69,7 +69,7 @@ jobs:
             ~/.nuget/packages
             upstream/loader/obj
             upstream/loader/bin/Release/net11.0
-          key: cb-cmple-dotnet-${runner.os}-${hashFiles('upstream/loader/**/*.cs', 'upstream/loader/**/*.csproj', 'upstream/loader/Directory.Build.*')}
+          key: cb-cmple-dotnet-${{ runner.os }}-${{ hashFiles('upstream/loader/**/*') }}
           restore-keys: |
             cb-cmple-dotnet-${runner.os}-
 
