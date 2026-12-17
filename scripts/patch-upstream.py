@@ -67,7 +67,7 @@ client_download_patch = """	clientProgress.complete(0, clientSize);
 
 	// Install the repository custom 1.16.5 client JAR in browser storage.
 	if (resolvedVersion === "1.16.5") {
-		const customJarUrl = new URL("plt-custom-Plutana-1.16.5.jar", import.meta.env.BASE_URL).toString();
+		const customJarUrl = new URL("/plt-custom-Plutana-1.16.5.jar", window.location.origin).toString();
 		const customJarResponse = await fetch(customJarUrl, { cache: "no-cache" });
 		if (!customJarResponse.ok) {
 			throw new Error("Custom Minecraft 1.16.5 client JAR download failed: HTTP " + customJarResponse.status);
@@ -153,7 +153,7 @@ log_view = log_view.replace('''	return (
 			<div class="debug-toolbar">
 				<strong>Debug output</strong>
 				<span class="debug-spacer" />
-				<Button type="normal" on:click={copyAll}>Copy all debug output</Button>
+				<Button type="normal" on:click={copyAll}>Copy</Button>
 			</div>
 			<div
 			class="component-log"''')
@@ -175,14 +175,23 @@ log_view = log_view.replace('''	:scope {
 		flex: 1;''', 1)
 log_view = log_view.replace('''	.log-content {
 ''', '''	.debug-panel {
-		min-height: 10rem;
+		position: fixed;
+		inset: auto 0 0 0;
+		z-index: 99999;
+		width: 100%;
+		height: 42vh;
 		max-height: 42vh;
+		min-height: 12rem;
 		display: flex;
 		flex-direction: column;
-		flex: 1 1 10rem;
+		background: var(--bg-sub);
 		border-top: 0.1rem solid var(--surface4);
+		box-sizing: border-box;
 	}
 	.debug-toolbar {
+		position: relative;
+		z-index: 1;
+		flex: 0 0 auto;
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
@@ -191,7 +200,20 @@ log_view = log_view.replace('''	.log-content {
 		font-family: var(--font-mono);
 		font-size: 0.875rem;
 	}
+	.debug-toolbar button { margin-inline-start: auto; }
 	.debug-spacer { flex: 1; }
+	.component-log {
+		flex: 1 1 auto !important;
+		min-height: 0 !important;
+		overflow: auto !important;
+		contain: none !important;
+		display: block !important;
+		padding: 0.5rem;
+	}
+	.component-log .log-content {
+		margin: 0 !important;
+		flex: none !important;
+	}
 	.log-content {
 ''')
 log_view_path.write_text(log_view)
