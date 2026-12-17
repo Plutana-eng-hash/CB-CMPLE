@@ -96,7 +96,7 @@ launcher_end = source.index("\n\t);", launcher_logo) + len("\n\t);")
 source = source[:launcher_return] + "\treturn <div />;" + source[launcher_end:]
 
 # Keep the game canvas and debug log, but hide the upstream toolbar.
-source = source.replace("Runner.style = css`\n\t:scope {", "Runner.style = css`\n\t.header { display: none; }\n\t:scope { position: relative; --debug-panel-width: clamp(120px, 28vw, 320px); }\n\t.canvas { align-self: flex-start; width: calc(100% - var(--debug-panel-width)); height: 100%; aspect-ratio: auto; flex: 1 1 auto; min-height: 0; }\n\t.canvas .waiting { font-size: clamp(1rem, 2vw, 1.5rem); background: transparent; }", 1)
+source = source.replace("Runner.style = css`\n\t:scope {", "Runner.style = css`\n\t.header { display: none; }\n\t:scope { position: relative; width: 100%; height: 100dvh; min-height: 0; overflow: hidden; --debug-panel-width: clamp(112px, 28vw, 320px); }\n\t.canvas { align-self: flex-start; width: calc(100% - var(--debug-panel-width)); max-width: calc(100% - var(--debug-panel-width)); height: 100%; aspect-ratio: auto; flex: 1 1 auto; min-width: 0; min-height: 0; contain: size; }\n\t.canvas .waiting { font-size: clamp(1rem, 2vw, 1.5rem); line-height: 1.2; padding: 1rem; text-align: center; background: transparent; }\n\t@media (max-width: 600px) { :scope { --debug-panel-width: clamp(112px, 35vw, 168px); } .canvas { width: calc(100% - var(--debug-panel-width)); max-width: calc(100% - var(--debug-panel-width)); } }\n\t@media (max-height: 420px) { .canvas .waiting { font-size: clamp(0.85rem, 3vh, 1.25rem); } }", 1)
 
 # Preserve every console line and capture browser/runtime exceptions for copyable diagnostics.
 log_path = Path("upstream/frontend/src/dotnet/log.ts")
@@ -227,6 +227,20 @@ log_view = log_view.replace('''	.log-content {
 	.component-log .log-content {
 		margin: 0 !important;
 		flex: none !important;
+		min-width: 0;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		word-break: break-word;
+	}
+	@media (max-width: 600px) {
+		.debug-panel { width: var(--debug-panel-width) !important; }
+		.debug-toolbar { gap: 0.25rem; padding: 0.4rem; font-size: 0.7rem; }
+		.debug-toolbar button { min-width: 0; padding: 0.35rem 0.45rem; font-size: 0.7rem; }
+		.component-log { padding: 0.35rem; font-size: clamp(0.58rem, 1.8vw, 0.72rem); line-height: 1.3; }
+	}
+	@media (max-height: 420px) {
+		.debug-toolbar { padding-block: 0.25rem; }
+		.component-log { font-size: 0.65rem; }
 	}
 	.log-content {
 ''')
