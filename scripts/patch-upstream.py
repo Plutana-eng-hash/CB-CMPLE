@@ -98,5 +98,103 @@ source = source[:launcher_return] + "\treturn <div />;" + source[launcher_end:]
 # Keep the game canvas and debug log, but hide the upstream toolbar.
 source = source.replace("Runner.style = css`\n\t:scope {", "Runner.style = css`\n\t.header { display: none; }\n\t:scope {", 1)
 
+# Preserve every console line and capture browser/runtime exceptions for copyable diagnostics.
+log_path = Path("upstream/frontend/src/dotnet/log.ts")
+log_source = log_path.read_text()
+log_source = log_source.replace("//logs.push(str);", "logs.push(`[${new Date().toISOString()}] [${color}] ${str}`);")
+log_source = log_source.replace('''export const console_debug = proxyConsole("debug", "debug");''', '''export const console_debug = proxyConsole("debug", "debug");
+
+function captureBrowserError(color: Log["color"], message: string) {
+	const entry = `[${new Date().toISOString()}] [${color}] ${message}`;
+	logs.push(entry);
+	for (const logger of loglisteners) logger({ color, log: entry });
+}
+if (typeof window !== "undefined") {
+	window.addEventListener("error", (event) => {
+		const detail = event.error?.stack || event.message || "Unknown window error";
+		captureBrowserError("error", `Uncaught browser error: ${detail} (${event.filename || "unknown"}:${event.lineno || 0}:${event.colno || 0})`);
+	});
+	window.addEventListener("unhandledrejection", (event) => {
+		const reason = event.reason;
+		captureBrowserError("error", `Unhandled promise rejection: ${reason?.stack || reason?.message || String(reason)}`);
+	});
+	window.addEventListener("securitypolicyviolation", (event) => {
+		captureBrowserError("warning", `CSP violation: ${event.violatedDirective} blocked ${event.blockedURI}`);
+	});
+	captureBrowserError("info", `Browser diagnostics: ${navigator.userAgent}; secureContext=${window.isSecureContext}; crossOriginIsolated=${window.crossOriginIsolated}; SharedArrayBuffer=${typeof SharedArrayBuffer !== "undefined"}; OPFS=${typeof navigator.storage?.getDirectory === "function"}`);
+}''')
+log_path.write_text(log_source)
+
+# Add a one-tap copy-all control above the complete, scrollable runtime log.
+log_view_path = Path("upstream/frontend/src/ui/LogView.tsx")
+log_view = log_view_path.read_text()
+log_view = log_view.replace('import { loglisteners, type Log } from "../dotnet/log";', 'import { loglisteners, type Log } from "../dotnet/log";\nimport { Button } from "./Button";')
+log_view = log_view.replace('''	return (
+		<div
+			class="component-log"''', '''	const copyAll = async () => {
+		const allLogs = ((globalThis as any).logs as string[] | undefined) || [];
+		const text = allLogs.length ? allLogs.join("\\n") : contentText();
+		try {
+			await navigator.clipboard.writeText(text);
+		} catch {
+			const area = document.createElement("textarea");
+			area.value = text;
+			area.style.position = "fixed";
+			area.style.opacity = "0";
+			document.body.append(area);
+			area.select();
+			document.execCommand("copy");
+			area.remove();
+		}
+	};
+	const contentText = () => this.root.querySelector(".log-content")?.textContent || "";
+	return (
+		<div class="debug-panel">
+			<div class="debug-toolbar">
+				<strong>Debug output</strong>
+				<span class="debug-spacer" />
+				<Button type="normal" on:click={copyAll}>Copy all debug output</Button>
+			</div>
+			<div
+			class="component-log"''')
+log_view = log_view.replace('''		</div>
+	);
+}
+LogView.style''', '''			</div>
+		</div>
+	);
+}
+LogView.style''', 1)
+log_view = log_view.replace('''	:scope {
+		min-height: 0;''', '''	:scope {
+		min-height: 0;''', 1)
+log_view = log_view.replace('''	:scope {
+		min-height: 0;
+		flex: 1;''', '''	:scope {
+		min-height: 0;
+		flex: 1;''', 1)
+log_view = log_view.replace('''	.log-content {
+''', '''	.debug-panel {
+		min-height: 10rem;
+		max-height: 42vh;
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 10rem;
+		border-top: 0.1rem solid var(--surface4);
+	}
+	.debug-toolbar {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.5rem 0.75rem;
+		background: var(--bg);
+		font-family: var(--font-mono);
+		font-size: 0.875rem;
+	}
+	.debug-spacer { flex: 1; }
+	.log-content {
+''')
+log_view_path.write_text(log_view)
+
 path.write_text(source)
-print("Patched auto-start offline launcher, persistent username, minimal runtime screen, and custom client JAR.")
+print("Patched auto-start launcher, persistent username, and full copyable browser/runtime diagnostics.")
