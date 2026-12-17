@@ -68,7 +68,7 @@ client_download_patch = """	clientProgress.complete(0, clientSize);
 	// Install the repository custom 1.16.5 client JAR in browser storage.
 	if (resolvedVersion === "1.16.5") {
 		const customJarUrl = new URL("/plt-custom-Plutana-1.16.5.jar", window.location.origin).toString();
-		const customJarResponse = await fetch(customJarUrl, { cache: "no-cache" });
+		const customJarResponse = await fetch(customJarUrl, { cache: "force-cache" });
 		if (!customJarResponse.ok) {
 			throw new Error("Custom Minecraft 1.16.5 client JAR download failed: HTTP " + customJarResponse.status);
 		}
@@ -96,7 +96,7 @@ launcher_end = source.index("\n\t);", launcher_logo) + len("\n\t);")
 source = source[:launcher_return] + "\treturn <div />;" + source[launcher_end:]
 
 # Keep the game canvas and debug log, but hide the upstream toolbar.
-source = source.replace("Runner.style = css`\n\t:scope {", "Runner.style = css`\n\t.header { display: none; }\n\t:scope {", 1)
+source = source.replace("Runner.style = css`\n\t:scope {", "Runner.style = css`\n\t.header { display: none; }\n\t:scope { position: relative; }\n\t.canvas { align-self: flex-start; width: calc(100% - var(--debug-panel-width)); height: 100%; aspect-ratio: auto; flex: 1 1 auto; min-height: 0; }\n\t.canvas .waiting { font-size: clamp(1rem, 2vw, 1.5rem); background: transparent; }", 1)
 
 # Preserve every console line and capture browser/runtime exceptions for copyable diagnostics.
 log_path = Path("upstream/frontend/src/dotnet/log.ts")
@@ -175,17 +175,17 @@ log_view = log_view.replace('''	:scope {
 		flex: 1;''', 1)
 log_view = log_view.replace('''	.log-content {
 ''', '''	.debug-panel {
-		position: fixed;
-		inset: auto 0 0 0;
+		position: absolute;
+		inset: 0 0 0 auto;
 		z-index: 99999;
-		width: 100%;
-		height: 42vh;
-		max-height: 42vh;
-		min-height: 12rem;
+		width: var(--debug-panel-width, clamp(120px, 28vw, 320px));
+		height: 100%;
+		max-height: 100%;
+		min-height: 0;
 		display: flex;
 		flex-direction: column;
 		background: var(--bg-sub);
-		border-top: 0.1rem solid var(--surface4);
+		border-left: 0.1rem solid var(--surface4);
 		box-sizing: border-box;
 	}
 	.debug-toolbar {
@@ -198,7 +198,7 @@ log_view = log_view.replace('''	.log-content {
 		padding: 0.5rem 0.75rem;
 		background: var(--bg);
 		font-family: var(--font-mono);
-		font-size: 0.875rem;
+		font-size: clamp(0.7rem, 1.1vw, 0.875rem);
 	}
 	.debug-toolbar button { margin-inline-start: auto; }
 	.debug-spacer { flex: 1; }
