@@ -19,8 +19,11 @@ mount_start = source.index("\tthis.cx.mount = async () => {", launcher)
 auth_start = source.index("\n\tlet auth = async () => {", mount_start)
 source = source[:mount_start] + '''\tlet offlinePlayerName = "";
 \tthis.cx.mount = async () => {
-\t\twhile (!offlinePlayerName.trim()) {
-\t\t\tofflinePlayerName = window.prompt("Enter your Minecraft username to continue:")?.trim() ?? "";
+\t\tofflinePlayerName = window.prompt("Enter your Minecraft username to continue:")?.trim() ?? "";
+\t\tif (!offlinePlayerName) {
+\t\t\t// Cancel closes the prompt and leaves the launcher idle.
+\t\t\tthis.authState = { type: "ready" };
+\t\t\treturn;
 \t\t}
 \t\tthis.authState = { type: "ready" };
 \t};
