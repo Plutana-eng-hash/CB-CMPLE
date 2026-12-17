@@ -108,7 +108,7 @@ jobs:
           # Cloudflare Pages serves this build at the domain root. The Vite
           # bundle currently uses the GitHub Pages /CB-CMPLE/ base path, so
           # mirror the build under that path and redirect the domain root.
-          printf '/ /CB-CMPLE/ 302\\n' > dist/_redirects
+          printf '%s\\n' '/ /CB-CMPLE/ 302' > dist/_redirects
           mkdir -p /tmp/cb-cmple-cloudflare
           cp -a dist/. /tmp/cb-cmple-cloudflare/
           mkdir -p dist/CB-CMPLE
