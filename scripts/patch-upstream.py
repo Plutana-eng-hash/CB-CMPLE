@@ -213,4 +213,30 @@ if '"noUnusedLocals": true' not in tsconfig:
     raise SystemExit("Expected noUnusedLocals compiler setting was not found")
 tsconfig_path.write_text(tsconfig.replace('"noUnusedLocals": true', '"noUnusedLocals": false', 1))
 
+
+# Tune startup overhead for both low-end phones and desktop browsers without
+# changing the game version or its saved OPFS files.
+dotnet_path = Path("upstream/frontend/src/dotnet/index.ts")
+dotnet_source = dotnet_path.read_text()
+replacements = [
+    ("withConfig({ pthreadPoolInitialSize: 16 })",
+     "withConfig({ pthreadPoolInitialSize: Math.max(2, Math.min(navigator.hardwareConcurrency || 4, 4)) })"),
+    ('["org.lwjgl.util.Debug", "true"]', '["org.lwjgl.util.Debug", "false"]'),
+    ('["org.lwjgl.util.DebugLoader", "true"]', '["org.lwjgl.util.DebugLoader", "false"]'),
+    ('withEnvironmentVariable("MONO_LOG_LEVEL", "debug")', 'withEnvironmentVariable("MONO_LOG_LEVEL", "warning")'),
+]
+for old, new in replacements:
+    if old not in dotnet_source:
+        raise SystemExit(f"Runtime optimization insertion point was not found: {old}")
+    dotnet_source = dotnet_source.replace(old, new, 1)
+dotnet_path.write_text(dotnet_source)
+
+minecraft_path = Path("upstream/frontend/src/minecraft.ts")
+minecraft_source = minecraft_path.read_text()
+old_workers = "const DEFAULT_SHA1_WORKER_COUNT = 8;"
+if old_workers not in minecraft_source:
+    raise SystemExit("SHA-1 worker setting was not found")
+minecraft_source = minecraft_source.replace(old_workers, "const DEFAULT_SHA1_WORKER_COUNT = 4;", 1)
+minecraft_path.write_text(minecraft_source)
+
 print("Patched auto-start launcher, persistent username, and full copyable browser/runtime diagnostics.")
