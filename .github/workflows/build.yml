@@ -89,6 +89,9 @@ jobs:
       - name: Patch upstream launcher for offline username
         run: python3 cb-cmple/scripts/patch-upstream.py
 
+      - name: Improve runtime startup and debug copy
+        run: python3 cb-cmple/scripts/improve-runtime.py
+
       - name: Include repository Minecraft 1.16.5 client JAR
         run: |
           test -s cb-cmple/input-jars/plt-custom-Plutana-1.16.5.jar
