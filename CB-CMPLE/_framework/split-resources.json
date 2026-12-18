@@ -1,0 +1,18 @@
+{
+  "IKVM.Java.7hrtt3amxm.wasm": {
+    "size": 86272837,
+    "parts": 5
+  },
+  "dotnet.native.60rt077w8m.wasm": {
+    "size": 45361150,
+    "parts": 3
+  },
+  "ikvmc_fastutil-8.2.1.iqsx3sfsrh.wasm": {
+    "size": 55053637,
+    "parts": 3
+  },
+  "ikvmc_lwjgl3.lxtc3t4asq.wasm": {
+    "size": 97120581,
+    "parts": 5
+  }
+}
